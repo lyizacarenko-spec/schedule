@@ -3437,8 +3437,8 @@ function calcFrate(empId){
   const normType=document.getElementById('frate-normtype-'+empId)?.value||'month_workdays';
   const res=document.getElementById('frate-result-'+empId);
   if(!base){ if(res) res.innerHTML=''; return; }
-  const dayPrice=base/22;
   const targetDays = normType==='month_workdays' ? monthWeekdaysCount() : 22;
+  const dayPrice=base/(normType==='month_workdays' ? (targetDays||22) : 22);
   const days=getDays(Y,M);
   const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','8:30-16:30','удаленка','запізн','відробіт'];
   let worked=0;
@@ -3459,7 +3459,7 @@ function calcFrate(empId){
   if(res) res.innerHTML=`<div class="sal-result">
     <div class="sal-result-row"><span>Оклад</span><span>${fmtFull(base)}</span></div>
     <div class="sal-result-row"><span>Відпрацьовано / норма</span><span>${worked} / ${targetDays}${normType==='month_workdays'?' (будні місяця)':''}</span></div>
-    <div class="sal-result-row"><span>Ціна дня (оклад/22)</span><span>${fmtFull(dayPrice)}</span></div>
+    <div class="sal-result-row"><span>Ціна дня (оклад/норма)</span><span>${fmtFull(dayPrice)}</span></div>
     ${diff>0?`<div class="sal-result-row"><span>Переробка +${diff} дн.</span><span style="color:#2e7d52">+${fmtFull(dayAdjust)}</span></div>`:''}
     ${diff<0?`<div class="sal-result-row"><span>Недопрацьовано ${-diff} дн.</span><span style="color:#ef5350">−${fmtFull(-dayAdjust)}</span></div>`:''}
     ${list.map(a=>{const amt=parseFloat(a.amount)||0;return `<div class="sal-result-row"><span>${a.type}${a.comment?' ('+a.comment+')':''}</span><span style="color:${amt>=0?'#2e7d52':'#ef5350'}">${amt>=0?'+':''}${fmtFull(amt)}</span></div>`;}).join('')}
@@ -3541,8 +3541,8 @@ function calcMentor(empId){
   const base=parseFloat(document.getElementById('mentor-base-'+empId)?.value)||0;
   const normType=document.getElementById('mentor-normtype-'+empId)?.value||'month_workdays';
   if(!base){ res.innerHTML=''; return; }
-  const dayPrice=base/22;
   const targetDays = normType==='month_workdays' ? monthWeekdaysCount() : 22;
+  const dayPrice=base/(normType==='month_workdays' ? (targetDays||22) : 22);
   const days=getDays(Y,M);
   const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','8:30-16:30','удаленка','запізн','відробіт'];
   let worked=0;
@@ -3646,8 +3646,8 @@ function calcRecruiter(empId){
   const base=parseFloat(document.getElementById('recr-base-'+empId)?.value)||0;
   const normType=document.getElementById('recr-normtype-'+empId)?.value||'month_workdays';
   if(!base){ res.innerHTML=''; return; }
-  const dayPrice=base/22;
   const targetDays = normType==='month_workdays' ? monthWeekdaysCount() : 22;
+  const dayPrice=base/(normType==='month_workdays' ? (targetDays||22) : 22);
   const days=getDays(Y,M);
   const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','8:30-16:30','удаленка','запізн','відробіт'];
   let worked=0;
