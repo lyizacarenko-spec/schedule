@@ -2260,11 +2260,12 @@ function openMgrCard(empId){
   const effRoleForCard = (emp.dept_code==='rzpk' && emp.role==='teamlead' && !isRzpkNewSchemes) ? (emp.prev_role||'manager') : emp.role;
   // Вінниця (vin_op): усі менеджери/тімліди — за схемою Роздрібу незалежно від поля team
   const cardRetailTeam = (emp.dept_code==='vin_op' && !['rop','head'].includes(emp.role)) ? 'Роздріб' : emp.team;
-  const isRetailV2 = isRzpkNewSchemes && cardRetailTeam==='Роздріб' && !NO_PLAN_ROLES.includes(emp.role);
-  const isTeamleadRetail = isRzpkNewSchemes && cardRetailTeam==='Роздріб' && emp.role==='teamlead';
-  const isTeamleadMo = isRzpkNewSchemes && (emp.team==='Малий опт'||emp.team==='Ресейл') && emp.role==='teamlead';
-  const isMoManager = isRzpkNewSchemes && emp.team==='Малий опт' && !NO_PLAN_ROLES.includes(emp.role);
-  const isB2bManager = isRzpkNewSchemes && emp.team==='Ресейл' && !NO_PLAN_ROLES.includes(emp.role);
+  const isAiCaller = isAiCallerScheme(emp.id) && (Y*100+M)>=202611;
+  const isRetailV2 = !isAiCaller && isRzpkNewSchemes && cardRetailTeam==='Роздріб' && !NO_PLAN_ROLES.includes(emp.role);
+  const isTeamleadRetail = !isAiCaller && isRzpkNewSchemes && cardRetailTeam==='Роздріб' && emp.role==='teamlead';
+  const isTeamleadMo = !isAiCaller && isRzpkNewSchemes && (emp.team==='Малий опт'||emp.team==='Ресейл') && emp.role==='teamlead';
+  const isMoManager = !isAiCaller && isRzpkNewSchemes && emp.team==='Малий опт' && !NO_PLAN_ROLES.includes(emp.role);
+  const isB2bManager = !isAiCaller && isRzpkNewSchemes && emp.team==='Ресейл' && !NO_PLAN_ROLES.includes(emp.role);
   const canCalcSalary = hasSalaryCalc(emp.dept_code) && !NO_PLAN_ROLES.includes(effRoleForCard);
   const orderMode = isOrderDept(emp.dept_code);
   const levelPart = isSalesDept(emp.dept_code) && LEVEL_LABEL[emp.level] ? ` · ${LEVEL_LABEL[emp.level]}` : '';
@@ -2276,10 +2277,10 @@ function openMgrCard(empId){
   const isShiftRate = isShiftRateScheme(emp.id);
   const isMentorCard = isMentorScheme(emp.id);
   const isRecruiterCard = isRecruiterScheme(emp.id);
-  const isHot = isHotDept(emp.dept_code) && !NO_PLAN_ROLES.includes(emp.role);
+  const isHot = !isAiCaller && isHotDept(emp.dept_code) && !NO_PLAN_ROLES.includes(emp.role);
   const salaryAllowed = canSeeSalary(emp);
-  const isRop = isRopMotiv({...emp, role: effRoleForCard});
-  const isFixedRate = !isPieceWh && !isHr && !isHrFix && !isWhHyb && !isShiftRate && !isMentorCard && !isRecruiterCard && !isHot && !isRop && !isTeamleadRetail && !isTeamleadMo && !isMoManager && !isB2bManager && (!hasSalaryCalc(emp.dept_code) || NO_PLAN_ROLES.includes(effRoleForCard));
+  const isRop = !isAiCaller && isRopMotiv({...emp, role: effRoleForCard});
+  const isFixedRate = !isPieceWh && !isHr && !isHrFix && !isWhHyb && !isShiftRate && !isMentorCard && !isRecruiterCard && !isAiCaller && !isHot && !isRop && !isTeamleadRetail && !isTeamleadMo && !isMoManager && !isB2bManager && (!hasSalaryCalc(emp.dept_code) || NO_PLAN_ROLES.includes(effRoleForCard));
   const scheme = schemeMap[emp.id] || {};
 
   document.getElementById('mgr-card-content').innerHTML=`
@@ -2306,7 +2307,24 @@ function openMgrCard(empId){
     </div>
     <div class="sal-block" style="${salaryAllowed?'':'display:none'}">
       <h4>💰 Розрахунок ЗП — ${MONTH_UA[M]} ${Y}</h4>
-     ${ !salaryAllowed ? '' : isRop ? `
+     ${ !salaryAllowed ? '' : isAiCaller ? `
+      <div style="font-size:.75rem;color:#8a7060;margin-bottom:10px">
+        🤖 ІІ-прозвон · ставка 25 000 × зміни/22 + фікс 2 500 + 3,5 ₴ × прийняті й нескасовані замовлення
+      </div>
+      ${[1,2].map(no=>`
+      <div style="border:1px solid #d4cdc4;border-radius:8px;padding:10px;margin-bottom:10px;background:#fff">
+        <div style="font-size:.75rem;font-weight:700;color:#F43313;margin-bottom:8px">
+          ${no===1?'📅 Період 1 (1–14) · виплата 15-го':'📅 Період 2 (15–кінець) · виплата 1-го наст.'}
+        </div>
+        <div class="sal-row">
+          <div class="sal-field"><label>Замовлення N (прийняті, не скасовані)</label><input type="number" id="ai-orders-${emp.id}-${no}" placeholder="0"></div>
+        </div>
+        <button onclick="saveAiOrders(${emp.id},${no})" style="width:100%;padding:7px;background:#2e7d52;color:#fff;border-radius:7px;font-weight:600;font-size:.8rem;margin-top:4px">💾 Зберегти період ${no}</button>
+        <div id="ai-result-${emp.id}-${no}" style="margin-top:8px"></div>
+      </div>`).join('')}
+      ${adjBlockHtml(emp.id)}
+      ${advBlockHtml(emp.id)}
+     ` : isRop ? `
       <div id="rop-pin-block" style="${ropUnlocked?'display:none':'display:block'}">
         <div style="text-align:center;padding:8px 0 12px">
           <div style="font-size:.78rem;color:#8a7060;margin-bottom:8px">🔒 Доступ за PIN</div>
@@ -2750,6 +2768,17 @@ function openMgrCard(empId){
       if(d){ set(`mentor-score-${emp.id}`,d.avg_score); set(`mentor-ie-${emp.id}`,d.group_ie); set(`mentor-grads-${emp.id}`,d.grads_count); }
       calcMentor(emp.id);
     });
+    loadAdvances(emp.id).then(()=>renderAdvList(emp.id));
+  }
+  if(salaryAllowed && isAiCaller){
+    loadAiOrders(emp.id).then(()=>{
+      [1,2].forEach(no=>{
+        const p=aiOrders[`${emp.id}_${no}`], el=document.getElementById(`ai-orders-${emp.id}-${no}`);
+        if(p&&el&&parseFloat(p.orders)) el.value=p.orders;
+      });
+      showAiResult(emp.id);
+    });
+    loadAdjustments(emp.id).then(()=>renderAdjList(emp.id));
     loadAdvances(emp.id).then(()=>renderAdvList(emp.id));
   }
   if(salaryAllowed && isRecruiterCard){
@@ -3546,6 +3575,39 @@ function calcMentor(empId){
   </div>`;
 }
 // ══ РЕКРУТЕР (Саєнко Аліна) ═══════════════════════════
+let aiOrders = {};   // "empId_periodNo" -> {orders}
+async function loadAiOrders(empId){
+  try{
+    const rows = await api(`/api/ai-caller-orders?year=${Y}&month=${M}&employee_id=${empId}`);
+    (rows||[]).forEach(r=>{ aiOrders[`${empId}_${r.period_no}`]=r; });
+  }catch(e){}
+}
+async function saveAiOrders(empId,no){
+  const v=parseFloat(document.getElementById(`ai-orders-${empId}-${no}`)?.value)||0;
+  try{
+    const r=await api('/api/ai-caller-orders',{method:'PUT',body:JSON.stringify({employee_id:empId,calc_year:Y,calc_month:M,period_no:no,orders:v})});
+    aiOrders[`${empId}_${no}`]=r;
+    setSave(`Період ${no} збережено ✓`,true);
+    showAiResult(empId);
+  }catch(e){ alert('Помилка: '+e.message); }
+}
+async function showAiResult(empId){
+  try{
+    const d=await api(`/api/ai-caller-calc?employee_id=${empId}&year=${Y}&month=${M}`);
+    if(!d) return;
+    [1,2].forEach(no=>{
+      const c=no===1?d.period1:d.period2, el=document.getElementById(`ai-result-${empId}-${no}`);
+      if(!el||!c) return;
+      el.innerHTML=`<div class="sal-result">
+        <div class="sal-result-row"><span>Змін</span><span>${c.shifts}</span></div>
+        <div class="sal-result-row"><span>Ставка · 25 000 × ${c.shifts}/22</span><span style="color:#2e7d52">+${fmtFull(c.rate)}</span></div>
+        ${c.orders>0?`<div class="sal-result-row"><span>Замовлення · ${c.orders} × 3,5</span><span style="color:#2e7d52">+${fmtFull(c.pay_orders)}</span></div>`:''}
+        ${c.fix>0?`<div class="sal-result-row"><span>Фікс за проблемні посилки</span><span style="color:#2e7d52">+${fmtFull(c.fix)}</span></div>`:''}
+        <div class="sal-result-row green"><span>💰 До виплати ${no===1?'15-го':'1-го наст.'}</span><span>${fmtFull(c.total)}</span></div>
+      </div>`;
+    });
+  }catch(e){}
+}
 let recruiterData = {};   // empId -> {train_candidates, sales_candidates, admin_bonus}
 async function loadRecruiterData(empId){
   try{
@@ -4321,7 +4383,7 @@ function fundBreakdownByPayout(rows, all){
       if(paidAmt) p1.pct += paidAmt;
       return;
     }
-    if(r.scheme_type==='hot'){
+    if(r.scheme_type==='hot' || r.scheme_type==='ai_caller'){
       // "холодка" виплачується разом з відповідним періодом гарячої ЗП —
       // рахуємо лише ту частину (1-14/15-кінець), де реально стоїть
       // галочка "виплачено", як і для решти схем нижче
@@ -5417,6 +5479,7 @@ function isHourly(empId){ return schemeMap[empId]?.scheme_type === 'hourly'; }
 function isHrFixed(empId){ return schemeMap[empId]?.scheme_type === 'hourly_fixed'; }
 function isMentorScheme(empId){ return schemeMap[empId]?.scheme_type === 'mentor'; }
 function isRecruiterScheme(empId){ return schemeMap[empId]?.scheme_type === 'recruiter'; }
+function isAiCallerScheme(empId){ return schemeMap[empId]?.scheme_type === 'ai_caller'; }
 function hrRate(empId){ return parseFloat(schemeMap[empId]?.base_rate)||150; }
 // ══ СКЛАД — гібрид начальника складу (фікс + фасовка) ══
 function isWhHybrid(empId){ return schemeMap[empId]?.scheme_type === 'warehouse_hybrid'; }
