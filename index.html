@@ -2358,6 +2358,9 @@ function openMgrCard(empId){
         <div class="sal-row">
           <div class="sal-field"><label>Особисті: гаряча база (2%)</label><input type="number" id="rop-ownhot-${emp.id}" placeholder="0"></div>
           <div class="sal-field"><label>Постійні клієнти (5%)</label><input type="number" id="rop-owncold-${emp.id}" placeholder="0"></div>
+        </div>
+        <div class="sal-row">
+          <div class="sal-field"><label>🤖 ШІ виплата — замовлення (1,5%)</label><input type="number" id="rop-ownai-${emp.id}" placeholder="0"></div>
         </div>`:`
         ${(emp.dept_code==='rzpk' && (Y*100+M)>=202609)?'':`<div class="sal-row">
           <div class="sal-field"><label>Сума особистих замовлень (${emp.dept_code==='refuse'?'7':'5'}%)</label><input type="number" id="rop-own-${emp.id}" placeholder="0"></div>
@@ -2821,6 +2824,7 @@ function openMgrCard(empId){
         set(`rop-own-${emp.id}`,p.own_sum);
         set(`rop-ownhot-${emp.id}`,p.own_hot);
         set(`rop-owncold-${emp.id}`,p.own_cold);
+        set(`rop-ownai-${emp.id}`,p.own_ai);
         set(`rop-bonus-${emp.id}`,p.bonus);
         set(`rop-penalty-${emp.id}`,p.penalty);
         const ck=(id,v)=>{const el=document.getElementById(id); if(el) el.checked=!!v;};
@@ -5525,6 +5529,7 @@ async function saveRopSalary(empId){
       own_sum:g('rop-own-'+empId),
       own_hot:g('rop-ownhot-'+empId),
       own_cold:g('rop-owncold-'+empId),
+      own_ai:g('rop-ownai-'+empId),
       bonus:g('rop-bonus-'+empId),
       penalty:g('rop-penalty-'+empId)
     })});
@@ -5547,6 +5552,7 @@ async function showRopResult(empId){
       <div class="sal-result-row"><span>СРЧ ${row.srch_ok?'✅':'❌'} · Апрув ${row.apr_ok?'✅':'❌'}</span><span style="color:${row.pay_kpi?'#2e7d52':'#aaa'}">${row.pay_kpi?'+'+fmtFull(row.pay_kpi):'0,00 ₴'}</span></div>
       <div class="sal-result-row"><span>${isHotRop?'Бонус за перевиконання':(row.rop_v2?`Бонус за план${row.over_bonus?' (в т.ч. 3,5% від перевиконання: '+fmtFull(row.over_bonus)+')':(row.plan_pct>100&&!row.margin_ok?' · перевиконання без маржі ≥50% не оплачується':'')}`:'Доплата за план')}</span><span style="color:${row.pay_plan?'#2e7d52':'#aaa'}">${row.pay_plan?'+'+fmtFull(row.pay_plan):'0,00 ₴'}</span></div>
     ${row.pay_own?`<div class="sal-result-row"><span>${isHotRop?'Особисті (2% + 5%)':(row.dept_code==='refuse'?'Особисті замовлення 7%':'Особисті замовлення 5%')}</span><span style="color:#2e7d52">+${fmtFull(row.pay_own)}</span></div>`:''}
+    ${row.pay_ai?`<div class="sal-result-row"><span>ШІ виплата (1,5% від ${fmtFull(row.own_ai)})</span><span style="color:#2e7d52">+${fmtFull(row.pay_ai)}</span></div>`:''}
       ${row.bonus>0?`<div class="sal-result-row"><span>Доплата</span><span style="color:#2e7d52">+${fmtFull(row.bonus)}</span></div>`:''}
       ${row.penalty>0?`<div class="sal-result-row"><span>Штраф</span><span style="color:#ef5350">−${fmtFull(row.penalty)}</span></div>`:''}
       <div class="sal-result-row"><span>Виплата 1 (1-ше)</span><span>${fmtFull(row.payout1)}</span></div>
