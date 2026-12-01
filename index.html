@@ -2734,6 +2734,7 @@ function openMgrCard(empId){
         <div id="sal-result-${emp.id}" style="margin-top:8px">
           ${salaryMap[emp.id]?.fact_amount?'<div style="font-size:.72rem;color:#8a7060">📋 Є збережені дані — натисни Розрахувати для перегляду</div>':'<div style="font-size:.75rem;color:#aaa">Введи дані та натисни Розрахувати</div>'}
         </div>
+        ${advBlockHtml(emp.id)}
       </div>`)) }
     </div>
     ${salaryAllowed ? motivationBlockHtml(emp) : ''}
@@ -2771,6 +2772,10 @@ function openMgrCard(empId){
       if(d){ set(`mentor-score-${emp.id}`,d.avg_score); set(`mentor-ie-${emp.id}`,d.group_ie); set(`mentor-grads-${emp.id}`,d.grads_count); }
       calcMentor(emp.id);
     });
+    loadAdvances(emp.id).then(()=>renderAdvList(emp.id));
+  }
+  // Менеджери продажів (звичайна картка з Індивід. планом): аванс, виданий заздалегідь
+  if(salaryAllowed && document.getElementById('sal-unlock-block') && document.getElementById('frate-adv-list-'+emp.id)){
     loadAdvances(emp.id).then(()=>renderAdvList(emp.id));
   }
   if(salaryAllowed && isAiCaller){
@@ -6494,3 +6499,4 @@ async function editRole(empId){
 </script>
 </body>
 </html>
+  
