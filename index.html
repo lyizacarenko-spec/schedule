@@ -3757,7 +3757,8 @@ function calcSalary(empId){
       label='стара схема (до жовтня 2026)';
     } else if(isFirst){
       grade='jun'; prorate=Math.min(1,days/T);
-      baseR = days>=T ? 20000 : Math.round(20000*days/T);
+      const nb = emp?.level==='top' ? 25000 : 20000;   // новачок: 20к, якщо Топ — 25к
+      baseR = days>=T ? nb : Math.round(nb*days/T);
       planEff = (emp.dept_code==='vin_op') ? Math.round(planR*prorate) : planR;   // Вінниця: план на 22 дні → пропорційно дням; Дніпро: вже на фактичні дні
       const pcN = planEff>0 ? fact/planEff*100 : 0;
       const bonusK = prorate;   // обидва бонуси новачка — пропорційно дням   // Вінниця: бонус 2 (за план) фіксований, бонус 1 — пропорційно дням
