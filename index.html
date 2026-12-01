@@ -3720,7 +3720,7 @@ function calcSalary(empId){
   const sd = emp?.start_date ? String(emp.start_date) : null;
   // Вінниця (vin_op): ставка новачка 20к діє 2 міс. (місяць прийому + наступний)
   const isFirst = !!(sd && (()=>{ const sy=parseInt(sd.slice(0,4)), sm=parseInt(sd.slice(5,7)), sdd=parseInt(sd.slice(8,10)); const diff=(Y*12+M)-(sy*12+sm);
-    return emp?.dept_code==='vin_op' ? (diff>=0 && diff<=1) : diff===0; })());
+    return diff>=0 && diff<=1; })());
   const isSecondMonth = !isFirst && !!(sd && (()=>{ let ny=parseInt(sd.slice(0,4)), nm=parseInt(sd.slice(5,7))+1; if(nm>12){nm=1;ny++;} return ny===Y && nm===M; })());
 
   if(!fact){ res.innerHTML='<div style="font-size:.75rem;color:#aaa">Введи суму замовлень / оборот</div>'; return; }
@@ -3839,8 +3839,8 @@ function calcSalary(empId){
     const plan = parseFloat(document.getElementById('sal-plan-'+empId).value)||0;
     const pct = plan>0 ? Math.round(cleanBase / plan * 100) : 0;
 
-    if(isFirst){ rate=Math.round(15000*Math.min(days,22)/22); bonusPct=5; rateLabel='Новачок — 1-й місяць'; }
-    else if(isSecondMonth){ rate=Math.round(15000*Math.min(days,22)/22); bonusPct=4; rateLabel='2-й місяць роботи'; }
+    if(isFirst){ rate=Math.round((emp?.level==='top'?25000:20000)*Math.min(days,22)/22); bonusPct=5; rateLabel='Новачок — 1-й місяць'; }
+    else if(isSecondMonth){ rate=Math.round((emp?.level==='top'?25000:20000)*Math.min(days,22)/22); bonusPct=4; rateLabel='2-й місяць роботи'; }
     else if(!plan){ rate=Math.round(15000*Math.min(days,22)/22); bonusPct=5; rateLabel='Немає плану — 5% від обороту'; }
     else if(days < 15 && pct < 80){ rate=8000; bonusPct=4; rateLabel='Неповний місяць'; }
     else if(pct < 70){ rate=13000; bonusPct=4; rateLabel='Зона ризику (<70%)'; }
@@ -6499,4 +6499,3 @@ async function editRole(empId){
 </script>
 </body>
 </html>
-  
