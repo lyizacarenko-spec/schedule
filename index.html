@@ -493,6 +493,7 @@ const STATUSES = [
   {v:'10-19',     label:'10-19',     cls:'cs-work', h:9},
   {v:'8:30-16:30',label:'8:30-16:30',cls:'cs-work', h:8},
   {v:'9-21',      label:'9-21',      cls:'cs-work', h:12},
+  {v:'10-21',     label:'10-21',     cls:'cs-work', h:11},
   {v:'вих',     label:'вих',     cls:'cs-off',  h:0},
   {v:'больн',   label:'больн',   cls:'cs-sick', h:0},
   {v:'відпуск', label:'відпуск', cls:'cs-vac',  h:0},
@@ -699,6 +700,8 @@ function shift22Status(empName, dateStr){
 }
 
 // Дефолтний статус за кодом відділу і днем тижня
+// Директ-менеджери (гарячий відділ): окрема група, графік за замовчуванням 10-21 (з 01.12.2026)
+function isDirectManagerName(name){ return name==='Желюбовська Анастасія' || name==='Галаєва Анна' || name==='Сотніков Олександр'; }
 function defaultStatusFor(deptCode, dow, empName, dateStr){
   if(isOrderDept(deptCode)) return '9:30-17:30';
   if(empName==='Климюк Марія'){
@@ -714,6 +717,7 @@ function defaultStatusFor(deptCode, dow, empName, dateStr){
     if(deptCode==='warehouse') return (dateStr && dateStr>='2026-10-01' && dateStr<'2026-11-01') ? '9:00-18:30' : '9-19';
   if(deptCode==='rzpk') return (dateStr && dateStr>='2026-10-01') ? '10-19' : '10-18';
   if(deptCode==='vin_op') return (dateStr && dateStr>='2026-11-01') ? '10-19' : '10-18';
+  if(deptCode==='hot' && isDirectManagerName(empName) && dateStr && dateStr>='2026-12-01') return '10-21';
   if(deptCode==='hot') return (dateStr && dateStr>='2026-11-26') ? '10-19' : '10-18';
   // логісти: з 1 жовтня 2026 — графік 2/2, зміна 9:00-21:00. Для співробітників
   // з відомою фазою циклу (SHIFT22_PHASE) — цикл генерується автоматично;
@@ -959,7 +963,8 @@ function renderTable(){
   const TEAM_ORDER = [
     'РОП','Керівник','Тімлід',
     'Оперативна група','Планова група',
-    'Роздріб','Малий опт','Ресейл',,
+    'Роздріб','Малий опт','Ресейл',
+    'Директ менеджери',
     'Нові співробітники','Віддалено'
   ];
   const groupsRaw={};
@@ -1120,7 +1125,7 @@ function renderTable(){
         empRevTotal+=parseFloat(revDetailMap[ek]?.amount||0);
       });
       const empPos = emp.position || POSITIONS[emp.name] || ROLE_LABEL[emp.role] || '';
-      const empIsDir = ['Желюбовська Анастасія','Галаєва Анна'].includes(emp.name);
+      const empIsDir = isDirectManagerName(emp.name);
       const showLevel = isSalesDept(emp.dept_code) && !NO_PLAN_ROLES.includes(emp.role) && emp.level!=='new';
       // is_active===false, але показується (бо мав реальні робочі дні цього місяця через include_month) —
       // без цього індикатора рядок виглядав як звичайний активний співробітник
@@ -1135,7 +1140,7 @@ function renderTable(){
         const v=getStatus(emp.id,d.date);
         const h2=sh(v);if(h2>0){wd++;hrs+=h2;}
         const isToday3=d.date===todayDate;
-        const isDirector=['Желюбовська Анастасія','Галаєва Анна'].includes(emp.name);
+        const isDirector=isDirectManagerName(emp.name);
         let cellCls=isToday3?'today-cell':(d.isW?'wk':(isDirector?'director-cell':''));
         // працював, день уже минув, а дані по ЗП (фасовка/упаковка/години) не внесені — підсвічуємо
         if(emp.dept_code==='warehouse' && h2>0 && d.date<todayDate){
@@ -5568,7 +5573,7 @@ async function showRopResult(empId){
   }catch(e){}
 }
 function isHotDept(deptCode){ return deptCode==='hot'; }
-function isInstaMgr(name){ return name==='Желюбовська Анастасія' || name==='Галаєва Анна'; }
+function isInstaMgr(name){ return isDirectManagerName(name); }
 let hotPeriods = {};  // "empId_periodNo" -> дані періоду
 async function loadHotPeriods(empId){
   try{
