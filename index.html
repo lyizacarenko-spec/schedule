@@ -5392,16 +5392,33 @@ function openWhModal(empId, date){
   document.getElementById('wh-pack9').value=rec.pack9||'';
   document.getElementById('wh-glass').value=rec.glass||'';
   document.getElementById('wh-plastic').value=rec.plastic||'';
-  whSetExit(rec.exit_rate==null?300:rec.exit_rate);
+  const ex = rec.exit_rate==null?300:(parseInt(rec.exit_rate)||0);
+  document.getElementById('wh-hours').value='';
+  document.getElementById('wh-hours-sum').textContent='';
+  if(ex===300||ex===500||ex===0) whSetExit(ex);
+  else { whSetExit(ex,true); document.getElementById('wh-hours').value=ex/WH_HOUR_RATE; document.getElementById('wh-hours-sum').textContent=`= ${ex} грн`; }
   document.getElementById('wh-modal-ov').classList.add('open');
 }
 function closeWhModal(){ document.getElementById('wh-modal-ov').classList.remove('open'); }
-function whSetExit(v){
+const WH_HOUR_RATE = 150;   // погодинний вихід (після перших 3 днів): 150 грн/год + упаковка
+function whSetExit(v, hoursMode){
   whExit=v;
-  document.getElementById('wh-exit-300').style.background = v===300?'#F43313':'#d4cdc4';
-  document.getElementById('wh-exit-300').style.color      = v===300?'#fff':'#6a5040';
-  document.getElementById('wh-exit-500').style.background = v===500?'#F43313':'#d4cdc4';
-  document.getElementById('wh-exit-500').style.color      = v===500?'#fff':'#6a5040';
+  const hr = !!hoursMode;
+  const on=(id,f)=>{ const b=document.getElementById(id); b.style.background=f?'#F43313':'#d4cdc4'; b.style.color=f?'#fff':'#6a5040'; };
+  on('wh-exit-300', !hr && v===300);
+  on('wh-exit-500', !hr && v===500);
+  on('wh-exit-hr', hr);
+  document.getElementById('wh-hours-row').style.display = hr ? 'flex' : 'none';
+  if(!hr) document.getElementById('wh-hours').value='';
+  whRecalc();
+}
+// Кнопка "150 грн/год" / ввід годин: вихід = години × 150 (зберігається як exit_rate)
+function whSetHours(fromInput){
+  const inp=document.getElementById('wh-hours');
+  if(!fromInput){ whSetExit(whExit, true); if(!inp.value){ inp.value=''; whExit=0; } inp.focus(); }
+  const h=parseFloat(inp.value)||0;
+  whExit=Math.round(h*WH_HOUR_RATE);
+  document.getElementById('wh-hours-sum').textContent = h ? `= ${whExit} грн` : '';
   whRecalc();
 }
 function whRecalc(){
@@ -6030,6 +6047,12 @@ async function editRole(empId){
       <div style="display:flex;gap:8px;margin-top:4px">
         <button type="button" id="wh-exit-300" onclick="whSetExit(300)" style="flex:1;padding:8px;border-radius:7px;font-weight:600;font-size:.82rem;background:#d4cdc4;color:#6a5040">300 грн</button>
         <button type="button" id="wh-exit-500" onclick="whSetExit(500)" style="flex:1;padding:8px;border-radius:7px;font-weight:600;font-size:.82rem;background:#d4cdc4;color:#6a5040">500 грн (заміна)</button>
+        <button type="button" id="wh-exit-hr" onclick="whSetHours()" style="flex:1;padding:8px;border-radius:7px;font-weight:600;font-size:.82rem;background:#d4cdc4;color:#6a5040">150 грн/год</button>
+      </div>
+      <div id="wh-hours-row" style="display:none;margin-top:8px;align-items:center;gap:8px">
+        <label style="font-size:.68rem;color:#7a6050">Годин</label>
+        <input id="wh-hours" type="number" min="0" step="0.5" oninput="whSetHours(true)" style="width:90px;padding:6px 8px;border-radius:7px;border:1px solid #d4cdc4">
+        <span id="wh-hours-sum" style="font-size:.78rem;color:#7a6050"></span>
       </div>
     </div>
 
