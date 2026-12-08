@@ -133,6 +133,8 @@ tr.pct-row td{background:#ddd8d0;cursor:default;padding:4px 3px;border-bottom:2p
 /* РЗПК, графік по годинах: 10-19 (9 год) — звичайний; менше — темно-зелений; більше — яскраво-зелений */
 .cs-work-short{background:#2e7d52;color:#fff;border:1px solid #1f5c3a}
 .cs-work-long{background:#5fd47e;color:#0d3b1c;border:1px solid #3fae5e}
+.cs-work-1021{background:#ff9f1c;color:#3d2200;border:1px solid #d9820a;font-weight:700}
+.cs-work-1221{background:#b05cf0;color:#fff;border:1px solid #8a3fcc;font-weight:700}
 .cs-off  {background:#d4cdc4;color:#7878cc;border:1px solid #353565}
 .cs-sick {background:#f0d4d4;color:#ef5350;border:1px solid #dca8a8}
 .cs-vac  {background:#f0ecd0;color:#ffc107;border:1px solid #d4c890}
@@ -493,7 +495,8 @@ const STATUSES = [
   {v:'10-19',     label:'10-19',     cls:'cs-work', h:9},
   {v:'8:30-16:30',label:'8:30-16:30',cls:'cs-work', h:8},
   {v:'9-21',      label:'9-21',      cls:'cs-work', h:12},
-  {v:'10-21',     label:'10-21',     cls:'cs-work', h:11},
+  {v:'10-21',     label:'10-21',     cls:'cs-work-1021', h:11},
+  {v:'12-21',     label:'12-21',     cls:'cs-work-1221', h:9},
   {v:'вих',     label:'вих',     cls:'cs-off',  h:0},
   {v:'больн',   label:'больн',   cls:'cs-sick', h:0},
   {v:'відпуск', label:'відпуск', cls:'cs-vac',  h:0},
@@ -1152,7 +1155,7 @@ function renderTable(){
           if(missing) cellCls+=' nodata';
         }
         let chipCls=isDirector&&sc(v)==='cs-work'?'cs-director':sc(v);
-        if((emp.dept_code==='rzpk'||emp.dept_code==='vin_op') && !isDirector){
+        if((emp.dept_code==='rzpk'||emp.dept_code==='vin_op') && !isDirector && sc(v)==='cs-work'){
           const hh=timeRangeHours(v);
           if(hh!=null){ if(hh<9) chipCls='cs-work-short'; else if(hh>9) chipCls='cs-work-long'; }
         }
