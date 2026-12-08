@@ -133,6 +133,8 @@ tr.pct-row td{background:#ddd8d0;cursor:default;padding:4px 3px;border-bottom:2p
 /* РЗПК, графік по годинах: 10-19 (9 год) — звичайний; менше — темно-зелений; більше — яскраво-зелений */
 .cs-work-short{background:#2e7d52;color:#fff;border:1px solid #1f5c3a}
 .cs-work-long{background:#5fd47e;color:#0d3b1c;border:1px solid #3fae5e}
+.cs-night{background:#2d2a6e;color:#d9d6ff;border:1px solid #1b1950;font-weight:700}
+.nplan{font-size:.62rem;margin-left:2px;vertical-align:middle}
 .cs-work-1021{background:#ff9f1c;color:#3d2200;border:1px solid #d9820a;font-weight:700}
 .cs-work-1221{background:#b05cf0;color:#fff;border:1px solid #8a3fcc;font-weight:700}
 .cs-off  {background:#d4cdc4;color:#7878cc;border:1px solid #353565}
@@ -497,6 +499,7 @@ const STATUSES = [
   {v:'9-21',      label:'9-21',      cls:'cs-work', h:12},
   {v:'10-21',     label:'10-21',     cls:'cs-work-1021', h:11},
   {v:'12-21',     label:'12-21',     cls:'cs-work-1221', h:9},
+  {v:'ніч',       label:'Ніч 20-08', cls:'cs-night', h:12},
   {v:'вих',     label:'вих',     cls:'cs-off',  h:0},
   {v:'больн',   label:'больн',   cls:'cs-sick', h:0},
   {v:'відпуск', label:'відпуск', cls:'cs-vac',  h:0},
@@ -544,6 +547,7 @@ const hasSalaryCalc = code => isSalesDept(code) || isOrderDept(code);
 
 // ══ СКЛАД — відрядники ═══════════════════════════════
 // тарифи: упаковка 6/7/8/9, фасовка скло 1, пластик 1.5
+let nightMap = {};   // "empId_date" -> нічна зміна складу {pack6..9,glass,plastic,hours,calc}
 let whMap = {};   // "empId_date" -> {pack6,pack7,pack8,pack9,glass,plastic,exit_rate}
 function isPieceWarehouse(empId){
   return schemeMap[empId]?.scheme_type === 'piece_warehouse';
@@ -672,6 +676,11 @@ async function loadMonthData(){
     const wh = await api(`/api/warehouse/daily?year=${Y}&month=${M}`);
     whMap={}; wh.forEach(r=>{ whMap[`${r.employee_id}_${r.work_date}`]=r; });
   }catch(e){ whMap={}; }
+  // склад — нічні зміни (20:00-08:00)
+  try{
+    const nt = await api(`/api/warehouse/night?year=${Y}&month=${M}`);
+    nightMap={}; nt.forEach(r=>{ nightMap[`${r.employee_id}_${r.work_date}`]=r; });
+  }catch(e){ nightMap={}; }
   // склад — години вантажників
   try{
     const hr = await api(`/api/hourly/daily?year=${Y}&month=${M}`);
@@ -1154,6 +1163,7 @@ function renderTable(){
           else if(es==='hourly'||es==='hourly_fixed') missing=!(hrMap[k] && parseFloat(hrMap[k].hours)>0);
           if(missing) cellCls+=' nodata';
         }
+        if(v==='ніч' && d.date<todayDate && !nightMap[`${emp.id}_${d.date}`]) cellCls+=' nodata';
         let chipCls=isDirector&&sc(v)==='cs-work'?'cs-director':sc(v);
         if((emp.dept_code==='rzpk'||emp.dept_code==='vin_op') && !isDirector && sc(v)==='cs-work'){
           const hh=timeRangeHours(v);
@@ -1163,7 +1173,7 @@ function renderTable(){
         if(cellNote) cellCls+=' hasnote';
         row+=`<td class="${cellCls}" data-emp="${emp.id}" data-date="${d.date}"${cellNote?` title="💬 ${cellNote.replace(/"/g,'&quot;').replace(/</g,'&lt;')}"`:''}
                onclick="openPopup(event,${emp.id},'${d.date}','${v}',this)">
-               <span class="chip ${chipCls}">${sl(v)}</span></td>`;
+               <span class="chip ${chipCls}">${sl(v)}</span>${nightPlanBadge(emp.id,d.date,v)}</td>`;
       });
       // для відрядника склада у колонці 💰 — сума за місяць (графік не чіпаємо)
       if(isPieceWarehouse(emp.id)){
@@ -1248,6 +1258,12 @@ function openPopup(e,empId,date,cur,nameTd){
     const rec=hrMap[`${empId}_${date}`];
     const hh=rec?parseFloat(rec.hours)||0:0;
     grid+=`<button class="s-btn" style="grid-column:1/3;background:#d4e4f0;color:#1a5c8a;font-weight:700" onclick="closePopupForce();openHrModal(${empId},'${date}')">⏱ Години${hh>0?' ('+hh+'г = '+fmtM(hh*hrRate(empId))+'₴)':''}</button>`;
+  }
+  // нічна зміна складу: окрема кнопка вводу даних (для будь-якого співробітника складу)
+  if(emp?.dept_code==='warehouse'){   // тільки склад Дніпро (Вінниця — vin_*, без ночей)
+    const nrec=nightMap[`${empId}_${date}`];
+    const nsum=nrec?(nrec.calc?.total||0):0;
+    grid+=`<button class="s-btn" style="grid-column:1/3;background:#2d2a6e;color:#d9d6ff;font-weight:700" onclick="closePopupForce();openNightModal(${empId},'${date}')">🌙 Дані складу ніч${nsum>0?' ('+fmtM(nsum)+'₴)':''}</button>`;
   }
   // для гібрида начсклада — кнопка вводу фасовки
   if(effScheme==='warehouse_hybrid' && isWhPackHyb(empId)){
@@ -5267,6 +5283,11 @@ async function renderFinanceWeeks(){
       </td>
     </tr>`;
     h+=`</tbody></table>`;
+    if(d.night_month && d.night_month.shifts>0){
+      h+=`<div style="margin:10px 0;padding:10px 12px;border-radius:8px;background:#eceaf8;color:#2d2a6e;font-size:.8rem">
+        🌙 Ночі за ${MONTH_UA[financeMonth]}: ${d.night_month.shifts} зм. · виплата за ніч <b>${fmtUAH(d.night_month.total)}</b> ·
+        переплата проти денних ставок <b>${fmtUAH(d.night_month.over)}</b></div>`;
+    }
     body.innerHTML=h;
   }catch(e){ body.innerHTML=financeMonthNav()+`<div class="loading" style="color:#e06050">Помилка: ${e.message}</div>`; }
 }
@@ -5388,6 +5409,74 @@ async function saveHrDay(){
     closeHrModal();
     renderAll();
     setSave(`Збережено · ${fmtFull(hours*hrRate(hrEmpId))} ✓`,true);
+  }catch(e){ alert('Помилка: '+e.message); }
+}
+
+// ══ СКЛАД — НІЧНА ЗМІНА (20:00-08:00) ══════════════════
+// Вихід 600 (завжди), упаковка 7,20/8,40/9,60/10,80, фасовка скло 1,20 / пластик 1,80, вантажник 200 грн/год.
+// План на ніч: упаковка ≥ 250 посилок, фасовка ≥ 2000 од. (на оплату не впливає).
+const NIGHT_PLAN_PACK=250, NIGHT_PLAN_FAS=2000;
+function nightCalc(r){
+  const pack=(r.pack6||0)*7.2+(r.pack7||0)*8.4+(r.pack8||0)*9.6+(r.pack9||0)*10.8;
+  const fas=(r.glass||0)*1.2+(r.plastic||0)*1.8;
+  const hours=parseFloat(r.hours)||0;
+  const packCnt=(r.pack6||0)+(r.pack7||0)+(r.pack8||0)+(r.pack9||0), fasCnt=(r.glass||0)+(r.plastic||0);
+  const total=Math.round((hours>0 ? hours*200 : 600+pack+fas)*100)/100;
+  let planOk=null;
+  if(hours<=0) planOk=(packCnt>0||fasCnt>0) ? ((packCnt===0||packCnt>=NIGHT_PLAN_PACK)&&(fasCnt===0||fasCnt>=NIGHT_PLAN_FAS)) : false;
+  return {total,packCnt,fasCnt,planOk,hours};
+}
+function nightPlanBadge(empId,date,v){
+  if(v!=='ніч') return '';
+  const r=nightMap[`${empId}_${date}`];
+  if(!r) return '';
+  const c=nightCalc(r);
+  if(c.planOk===null) return '';
+  return c.planOk ? '<span class="nplan" title="План на ніч виконано">✅</span>'
+                  : `<span class="nplan" title="План не виконано: упаковка ${c.packCnt}/${NIGHT_PLAN_PACK}, фасовка ${c.fasCnt}/${NIGHT_PLAN_FAS}">⚠️</span>`;
+}
+let nightEmpId=null, nightDate=null;
+function openNightModal(empId,date){
+  nightEmpId=empId; nightDate=date;
+  const emp=employees.find(e=>e.id===empId);
+  const rec=nightMap[`${empId}_${date}`]||{};
+  document.getElementById('night-modal-title').textContent=`🌙 ${emp?.name||''}`;
+  document.getElementById('night-modal-sub').textContent=`${date.slice(8)}.${date.slice(5,7)}.${date.slice(0,4)} · ніч 20:00–08:00`;
+  ['pack6','pack7','pack8','pack9','glass','plastic','hours'].forEach(k=>{ document.getElementById('night-'+k).value=rec[k]||''; });
+  document.getElementById('night-del').style.display = nightMap[`${empId}_${date}`] ? '' : 'none';
+  nightRecalc();
+  document.getElementById('night-modal-ov').classList.add('open');
+}
+function closeNightModal(){ document.getElementById('night-modal-ov').classList.remove('open'); }
+function nightRead(){
+  const g=id=>parseInt(document.getElementById('night-'+id).value)||0;
+  return {pack6:g('pack6'),pack7:g('pack7'),pack8:g('pack8'),pack9:g('pack9'),glass:g('glass'),plastic:g('plastic'),
+          hours:parseFloat(document.getElementById('night-hours').value)||0};
+}
+function nightRecalc(){
+  const r=nightRead(), c=nightCalc(r);
+  document.getElementById('night-day-total').textContent=fmtFull(c.total);
+  const pl=document.getElementById('night-plan');
+  if(c.planOk===null){ pl.textContent='Вантажник: години × 200 грн, без плану'; pl.style.color='#7a6050'; }
+  else if(c.planOk){ pl.textContent=`✅ План виконано (упаковка ${c.packCnt}, фасовка ${c.fasCnt})`; pl.style.color='#2e7d52'; }
+  else { pl.textContent=`⚠️ План не виконано: упаковка ${c.packCnt}/${NIGHT_PLAN_PACK}, фасовка ${c.fasCnt}/${NIGHT_PLAN_FAS} · вихід 600 платиться все одно`; pl.style.color='#c0562a'; }
+}
+async function saveNightDay(){
+  const body={employee_id:nightEmpId, work_date:nightDate, ...nightRead()};
+  setSave('Збереження...',false);
+  try{
+    const r=await api('/api/warehouse/night',{method:'PUT',body:JSON.stringify(body)});
+    nightMap[`${nightEmpId}_${nightDate}`]=r;
+    closeNightModal(); renderAll();
+    setSave(`Збережено · ніч ${fmtFull(r.calc?.total||0)} ✓`,true);
+  }catch(e){ alert('Помилка: '+e.message); }
+}
+async function deleteNightDay(){
+  if(!confirm('Видалити дані нічної зміни за цей день?')) return;
+  try{
+    await api(`/api/warehouse/night?employee_id=${nightEmpId}&work_date=${nightDate}`,{method:'DELETE'});
+    delete nightMap[`${nightEmpId}_${nightDate}`];
+    closeNightModal(); renderAll(); setSave('Видалено ✓',true);
   }catch(e){ alert('Помилка: '+e.message); }
 }
 
@@ -6082,6 +6171,40 @@ async function editRole(empId){
   </div>
 </div>
 
+<!-- WAREHOUSE NIGHT MODAL -->
+<div class="modal-ov" id="night-modal-ov">
+  <div class="modal" style="max-width:420px">
+    <h3 id="night-modal-title">🌙 Склад — ніч</h3>
+    <div style="font-size:.75rem;color:#8a7060;margin-bottom:14px" id="night-modal-sub"></div>
+    <div style="font-size:.72rem;color:#2d2a6e;font-weight:700;margin-bottom:6px">Упаковка (кількість посилок)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      <div><label style="font-size:.68rem;color:#7a6050">до 5 кг, без риби (7,20)</label><input type="number" id="night-pack6" min="0" placeholder="0" oninput="nightRecalc()"></div>
+      <div><label style="font-size:.68rem;color:#7a6050">до 5 кг, з рибою (8,40)</label><input type="number" id="night-pack7" min="0" placeholder="0" oninput="nightRecalc()"></div>
+      <div><label style="font-size:.68rem;color:#7a6050">від 5 кг, без риби (9,60)</label><input type="number" id="night-pack8" min="0" placeholder="0" oninput="nightRecalc()"></div>
+      <div><label style="font-size:.68rem;color:#7a6050">від 5 кг, з рибою (10,80)</label><input type="number" id="night-pack9" min="0" placeholder="0" oninput="nightRecalc()"></div>
+    </div>
+    <div style="font-size:.72rem;color:#2d2a6e;font-weight:700;margin-bottom:6px">Фасовка (кількість банок)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      <div><label style="font-size:.68rem;color:#7a6050">скло (1,20)</label><input type="number" id="night-glass" min="0" placeholder="0" oninput="nightRecalc()"></div>
+      <div><label style="font-size:.68rem;color:#7a6050">пластик (1,80)</label><input type="number" id="night-plastic" min="0" placeholder="0" oninput="nightRecalc()"></div>
+    </div>
+    <div style="font-size:.72rem;color:#2d2a6e;font-weight:700;margin-bottom:6px">Вантажник</div>
+    <div style="margin-bottom:12px">
+      <label style="font-size:.68rem;color:#7a6050">Годин (200 грн/год, замість виходу 600)</label>
+      <input type="number" id="night-hours" min="0" step="0.5" placeholder="0" oninput="nightRecalc()">
+    </div>
+    <div id="night-plan" style="font-size:.74rem;margin-bottom:10px"></div>
+    <div style="background:#eceaf8;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:.78rem;color:#4a4880">Сума за ніч (вихід 600 + ставки ночі)</span>
+      <span id="night-day-total" style="font-size:1.1rem;font-weight:700;color:#2d2a6e">0 ₴</span>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" id="night-del" onclick="deleteNightDay()" style="display:none">Видалити</button>
+      <button class="btn-cancel" onclick="closeNightModal()">Скасувати</button>
+      <button class="btn-save" onclick="saveNightDay()">Зберегти</button>
+    </div>
+  </div>
+</div>
 <!-- WAREHOUSE DAY MODAL end -->
 <!-- FASOVKA MODAL (гібрид начсклада) -->
 <div class="modal-ov" id="fas-modal-ov">
