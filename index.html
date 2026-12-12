@@ -3803,8 +3803,8 @@ function calcSalary(empId){
       const bonusK = prorate;   // обидва бонуси новачка — пропорційно дням   // Вінниця: бонус 2 (за план) фіксований, бонус 1 — пропорційно дням
       const g1 = ['jun','mid','top'].includes(emp?.level)?emp.level:'jun';   // бонус 1 новачка — за його грейдом
       b1 = Math.round(B1[g1][cnt]*prorate*100)/100;   // бонус 1 — пропорційно дням
-      b2 = Math.round(b2f('jun',pcN,planEff,fact)*bonusK*100)/100;
-      label='Новачок — 1-й місяць (шкала Джун, пропорційно '+days+'/22)';
+      b2 = Math.round(b2f(g1,pcN,planEff,fact)*bonusK*100)/100;   // бонус 2 — теж за грейдом новачка
+      label='Новачок — 1-й місяць (ставка 20к, бонуси за грейдом '+GL[g1]+', пропорційно '+days+'/22)';
     } else {
       grade = ['jun','mid','top'].includes(emp?.level)?emp.level:'jun';
       const gb={jun:15000,mid:20000,top:25000}[grade];
