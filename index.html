@@ -3783,6 +3783,7 @@ function calcSalary(empId){
               top:[[80,89,3000],[90,99,6000],[100,109,10000],[110,120,18000]]};
     const B2_121={jun:14500,mid:23000,top:30500};
     const b2f=(g,pc,pl,fc)=>{
+      pc = Math.round((parseFloat(pc)||0)*10)/10;   // як на екрані: 120,99% = 121,0% → шкала 121%+
       if(pc>=121) return (B2_121[g]||0)+Math.max(0,fc-1.21*pl)*0.04;
       for(const [lo,hi,a] of (B2[g]||[])) if(pc>=lo&&pc<hi+1) return a;
       return 0;
