@@ -3861,7 +3861,7 @@ function calcSalary(empId){
       <div class="sal-result-row"><span>Відпрацьовано днів</span><span>${days} з 22</span></div>
       ${calls>0?`<div class="sal-result-row"><span>Дзвінків</span><span>${calls} ${calls>=1600?'✅':'⚠️ <1600'}</span></div>`:''}
       <div class="sal-result-row"><span>Чиста сума замовлень (після повернень)</span><span>${fmtFull(cleanBase)}</span></div>
-      ${retExcess>0?`<div class="sal-result-row"><span>Коригування повернень (${retExcess}% надлишок)</span><span style="color:#ef5350">−${fmtFull(retCorrection)}</span></div>`:''}
+      ${retExcess>0?`<div class="sal-result-row"><span>Коригування повернень (${Math.round(retExcess*10)/10}% надлишок)</span><span style="color:#ef5350">−${fmtFull(retCorrection)}</span></div>`:''}
       <div class="sal-result-row"><span>Ставка ${fullRate?'(повна)':'(пропорційна '+days+'/22)'}</span><span>${fmtFull(actualRate)}</span></div>
       <div class="sal-result-row"><span>Бонус ${bonusPct}% від ${fmtFull(cleanBase)}</span><span>${fmtFull(bonus)}</span></div>
       ${overtimeDays>0?`<div class="sal-result-row"><span>Переробка ${overtimeDays} дн. × 450 ₴</span><span style="color:#2e7d52">+${fmtFull(overtimePay)}</span></div>`:''}
@@ -3892,7 +3892,7 @@ function calcSalary(empId){
     rows=`
       <div class="sal-result-row"><span>Виконання плану</span><span>${pct}% — ${rateLabel}</span></div>
       <div class="sal-result-row"><span>Чиста база (після повернень)</span><span>${fmtFull(cleanBase)}</span></div>
-      ${retExcess>0?`<div class="sal-result-row"><span>Коригування повернень (${retExcess}% надлишок)</span><span style="color:#ef5350">−${fmtFull(retCorrection)}</span></div>`:''}
+      ${retExcess>0?`<div class="sal-result-row"><span>Коригування повернень (${Math.round(retExcess*10)/10}% надлишок)</span><span style="color:#ef5350">−${fmtFull(retCorrection)}</span></div>`:''}
       <div class="sal-result-row"><span>Ставка</span><span>${fmtFull(rate)}</span></div>
       <div class="sal-result-row"><span>Бонус ${bonusPct}% від ${fmtFull(cleanBase)}</span><span>${fmtFull(bonus)}</span></div>
       ${overtimeDays>0?`<div class="sal-result-row"><span>Переробка ${overtimeDays} дн. × 400 ₴</span><span style="color:#2e7d52">+${fmtFull(overtimePay)}</span></div>`:''}
