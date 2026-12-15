@@ -2343,12 +2343,12 @@ function openMgrCard(empId){
         <div style="font-size:.75rem;font-weight:700;color:#F43313;margin-bottom:8px">
           ${no===1?'📅 Період 1 (1–14) · виплата 15-го':'📅 Період 2 (15–кінець) · виплата 1-го наст.'}
         </div>
-        <div class="sal-row">
-          <div class="sal-field"><label>Замовлення N (прийняті, не скасовані)</label><input type="number" id="ai-orders-${emp.id}-${no}" placeholder="0"></div>
+        ${(no===1 && !isOpsMgrScheme(emp.id))?'':`<div class="sal-row">
+          <div class="sal-field"><label>${isOpsMgrScheme(emp.id)?'Замовлення N (прийняті, не скасовані)':'Замовлення N за ВЕСЬ місяць (прийняті, не скасовані) — одна загальна сума'}</label><input type="number" id="ai-orders-${emp.id}-${no}" placeholder="0"></div>
           ${(no===2 && isOpsMgrScheme(emp.id))?`<div class="sal-field"><label>Командна премія за апрув</label>
             <select id="ai-bonus-${emp.id}"><option value="0">0 ₴ (апрув &lt;95% / умови не виконано)</option><option value="1000">1 000 ₴ (95–99%)</option><option value="2500">2 500 ₴ (100–109%)</option><option value="4000">4 000 ₴ (110%+)</option></select></div>`:''}
         </div>
-        <button onclick="saveAiOrders(${emp.id},${no})" style="width:100%;padding:7px;background:#2e7d52;color:#fff;border-radius:7px;font-weight:600;font-size:.8rem;margin-top:4px">💾 Зберегти період ${no}</button>
+        <button onclick="saveAiOrders(${emp.id},${no})" style="width:100%;padding:7px;background:#2e7d52;color:#fff;border-radius:7px;font-weight:600;font-size:.8rem;margin-top:4px">💾 Зберегти ${isOpsMgrScheme(emp.id)?'період '+no:'замовлення місяця'}</button>`}
         <div id="ai-result-${emp.id}-${no}" style="margin-top:8px"></div>
       </div>`).join('')}
       ${adjBlockHtml(emp.id)}
@@ -2813,6 +2813,10 @@ function openMgrCard(empId){
         const p=aiOrders[`${emp.id}_${no}`], el=document.getElementById(`ai-orders-${emp.id}-${no}`);
         if(p&&el&&parseFloat(p.orders)) el.value=p.orders;
       });
+      if(!isOpsMgrScheme(emp.id)){
+        const tot=(parseFloat(aiOrders[`${emp.id}_1`]?.orders)||0)+(parseFloat(aiOrders[`${emp.id}_2`]?.orders)||0);
+        const el2=document.getElementById(`ai-orders-${emp.id}-2`); if(el2&&tot) el2.value=tot;   // стара сума періоду 1 + період 2 = одна сума місяця
+      }
       const bsel=document.getElementById(`ai-bonus-${emp.id}`), p2=aiOrders[`${emp.id}_2`];
       if(bsel&&p2&&parseFloat(p2.team_bonus)) bsel.value=String(parseFloat(p2.team_bonus));
       showAiResult(emp.id);
@@ -3628,6 +3632,11 @@ async function saveAiOrders(empId,no){
   const body={employee_id:empId,calc_year:Y,calc_month:M,period_no:no,orders:v};
   if(no===2 && bsel) body.team_bonus=parseFloat(bsel.value)||0;
   try{
+    if(no===2 && !isOpsMgrScheme(empId) && parseFloat(aiOrders[`${empId}_1`]?.orders)){
+      // одна загальна сума замовлень місяця зберігається в періоді 2; стару суму періоду 1 обнуляємо
+      const r1=await api('/api/ai-caller-orders',{method:'PUT',body:JSON.stringify({employee_id:empId,calc_year:Y,calc_month:M,period_no:1,orders:0})});
+      aiOrders[`${empId}_1`]=r1;
+    }
     const r=await api('/api/ai-caller-orders',{method:'PUT',body:JSON.stringify(body)});
     aiOrders[`${empId}_${no}`]=r;
     setSave(`Період ${no} збережено ✓`,true);
