@@ -2336,7 +2336,7 @@ function openMgrCard(empId){
       <div style="font-size:.75rem;color:#8a7060;margin-bottom:10px">
         ${isOpsMgrScheme(emp.id)
           ? '🧑‍💼 Операційний менеджер · 909 ₴ × зміни + 3,5 ₴ × прийняті й нескасовані замовлення + командна премія (× зміни/22)'
-          : '🤖 ІІ-прозвон · ставка 25 000 × зміни/22 + фікс 2 500 + 3,5 ₴ × прийняті й нескасовані замовлення'}
+          : '🤖 ІІ-прозвон · ставка 25 000 × зміни/22 + фікс 2 500 + 7 ₴ × прийняті й нескасовані замовлення'}
       </div>
       ${[1,2].map(no=>`
       <div style="border:1px solid #d4cdc4;border-radius:8px;padding:10px;margin-bottom:10px;background:#fff">
@@ -3654,7 +3654,7 @@ async function showAiResult(empId){
         <div class="sal-result-row"><span>Змін</span><span>${c.shifts}</span></div>
         <div class="sal-result-row"><span>${isOpsMgrScheme(empId)?`Ставка · 909 × ${c.shifts}`:`Ставка · 25 000 × ${c.shifts}/22`}</span><span style="color:#2e7d52">+${fmtFull(c.rate)}</span></div>
         ${c.team_bonus_pay>0?`<div class="sal-result-row"><span>Командна премія · ${fmtFull(c.team_bonus)} × зміни/22</span><span style="color:#2e7d52">+${fmtFull(c.team_bonus_pay)}</span></div>`:''}
-        ${c.orders>0?`<div class="sal-result-row"><span>Замовлення · ${c.orders} × 3,5</span><span style="color:#2e7d52">+${fmtFull(c.pay_orders)}</span></div>`:''}
+        ${c.orders>0?`<div class="sal-result-row"><span>Замовлення · ${c.orders} × ${isOpsMgrScheme(empId)?'3,5':'7'}</span><span style="color:#2e7d52">+${fmtFull(c.pay_orders)}</span></div>`:''}
         ${c.fix>0?`<div class="sal-result-row"><span>Фікс за проблемні посилки</span><span style="color:#2e7d52">+${fmtFull(c.fix)}</span></div>`:''}
         <div class="sal-result-row green"><span>💰 До виплати ${no===1?'15-го':'1-го наст.'}</span><span>${fmtFull(c.total)}</span></div>
       </div>`;
