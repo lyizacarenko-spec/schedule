@@ -4788,6 +4788,10 @@ function financeTable(rows, detailed){
       <div style="font-size:.58rem;line-height:1.1;margin-top:1px;color:${paid?'#7ac070':'#d9822b'};font-weight:${paid?'400':'700'}">${paid?'✓ видано':'⏳ ще не видано'}</div>
     </td>`;
   };
+  // У змішаній таблиці (перший рядок 'sales' → колонки розвернуті 15-те/1-ше) рядки
+  // зі ставочною схемою (pay_schedule='staff', напр. Даніелла) мають payout1 = 15-те,
+  // payout2 = 1-ше — їх суми кладемо під ПРАВИЛЬНІ заголовки (15.12.2026).
+  const rowNos=(r)=> (firstNo===2 && r.pay_schedule && r.pay_schedule!=='sales') ? [1,2] : [firstNo,secondNo];
  const payCell=(r,no)=>{
       const val = no===1 ? (r.pay1!=null?r.pay1:r.payout1) : (r.pay2!=null?r.pay2:r.payout2);
       const calc = no===1 ? r.payout1 : r.payout2;
@@ -4919,8 +4923,8 @@ function financeTable(rows, detailed){
       ${detailed?`<td style="text-align:center;color:#8a7860">${baseCol}</td>
       <td style="text-align:center;color:#6a5040">${(()=>{ const hasG=r.worked_graph!=null; const dReal=hasG?r.worked_graph:r.worked_days; const diffs=hasG&&r.worked_days!=null&&r.worked_days!==r.worked_graph; return dReal!=null?`${dReal}${diffs?` <span title="У картці вручну вписано ${r.worked_days} — розходиться з реальним графіком (${r.worked_graph}). Формула ЗП рахує за ручним значенням." style="color:#e06050;cursor:help">⚠</span>`:''}`:'—'; })()}</td>
       <td style="text-align:center;color:${diff>0?'#7ac070':diff<0?'#e06050':'#6a5040'}">${(isPiece||isHrRow||isSales||isOrderRow)?'—':(diff>0?'+'+diff:diff<0?diff:'—')}</td>
-<td style="text-align:right;color:${(isSales||isOrderRow)?'#7ac070':adj>0?'#7ac070':adj<0?'#e06050':'#6a5040'}" title="${adjCellTitle}">${adjCol}${(!isSales&&!isOrderRow&&adj&&r.bonus_extra==null)?`<input type="checkbox" ${r.corr_paid?'checked':''} onchange="toggleCorrPaid(${r.employee_id},this.checked)" title="Видано в конверті" style="width:13px;height:13px;margin-left:5px;vertical-align:middle;cursor:pointer;accent-color:#c08040"><div style="font-size:.58rem;line-height:1.1;margin-top:1px;color:${r.corr_paid?'#7ac070':'#d9822b'};font-weight:${r.corr_paid?'400':'700'}">${r.corr_paid?'✓ видано':'⏳ ще не видано'}</div>`:''}</td>${compCells(r)}`:''}      ${payCell(r,firstNo)}${reviewCell(r,firstNo)}${chkCell(r,firstNo)}
-      ${payCell(r,secondNo)}${reviewCell(r,secondNo)}${chkCell(r,secondNo)}
+<td style="text-align:right;color:${(isSales||isOrderRow)?'#7ac070':adj>0?'#7ac070':adj<0?'#e06050':'#6a5040'}" title="${adjCellTitle}">${adjCol}${(!isSales&&!isOrderRow&&adj&&r.bonus_extra==null)?`<input type="checkbox" ${r.corr_paid?'checked':''} onchange="toggleCorrPaid(${r.employee_id},this.checked)" title="Видано в конверті" style="width:13px;height:13px;margin-left:5px;vertical-align:middle;cursor:pointer;accent-color:#c08040"><div style="font-size:.58rem;line-height:1.1;margin-top:1px;color:${r.corr_paid?'#7ac070':'#d9822b'};font-weight:${r.corr_paid?'400':'700'}">${r.corr_paid?'✓ видано':'⏳ ще не видано'}</div>`:''}</td>${compCells(r)}`:''}      ${payCell(r,rowNos(r)[0])}${reviewCell(r,rowNos(r)[0])}${chkCell(r,rowNos(r)[0])}
+      ${payCell(r,rowNos(r)[1])}${reviewCell(r,rowNos(r)[1])}${chkCell(r,rowNos(r)[1])}
       ${extraCell(r)}
       <td style="text-align:right;color:#FE8B26;font-weight:700">${fmtUAH2(totalDisplay)}</td>
     </tr>
@@ -4932,12 +4936,13 @@ function financeTable(rows, detailed){
   // ВАЖЛИВО: для sales-графіка (продажі/РОП/тімліди) колонки рендеряться
   // переставленими (firstNo=2 "15-те", secondNo=1 "1-ше") — підсумок має
   // рахуватись по тій самій парі no, інакше суми стають під чужими заголовками.
-  const sumByNo = (no) => rows.reduce((a,r)=>{
+  const sumByNo = (col) => rows.reduce((a,r)=>{
+    const no = rowNos(r)[col];
     const val = no===1 ? (r.pay1!=null?r.pay1:r.payout1) : (r.pay2!=null?r.pay2:r.payout2);
     return a+(val||0);
   },0);
-  const tblSum1=sumByNo(firstNo);
-  const tblSum2=sumByNo(secondNo);
+  const tblSum1=sumByNo(0);
+  const tblSum2=sumByNo(1);
   const tblTotal=rows.reduce((a,r)=>{
     const p1=r.pay1!=null?parseFloat(r.pay1):(r.payout1!=null?parseFloat(r.payout1):null);
     const p2=r.pay2!=null?parseFloat(r.pay2):(r.payout2!=null?parseFloat(r.payout2):null);
