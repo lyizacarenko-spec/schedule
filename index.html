@@ -136,6 +136,7 @@ tr.pct-row td{background:#ddd8d0;cursor:default;padding:4px 3px;border-bottom:2p
 .cs-night{background:#2d2a6e;color:#d9d6ff;border:1px solid #1b1950;font-weight:700}
 .nplan{font-size:.62rem;margin-left:2px;vertical-align:middle}
 .cs-work-1021{background:#ff9f1c;color:#3d2200;border:1px solid #d9820a;font-weight:700}
+.cs-work-hotdnp{background:#e8483c;color:#fff;border:1px solid #b92d22;font-weight:700}
 .cs-work-1221{background:#b05cf0;color:#fff;border:1px solid #8a3fcc;font-weight:700}
 .cs-off  {background:#d4cdc4;color:#7878cc;border:1px solid #353565}
 .cs-sick {background:#f0d4d4;color:#ef5350;border:1px solid #dca8a8}
@@ -495,6 +496,7 @@ const STATUSES = [
   {v:'9-19',      label:'9-19',      cls:'cs-work', h:10},
   {v:'9-19:30',   label:'9-19:30',   cls:'cs-work', h:10.5},
   {v:'10-19',     label:'10-19',     cls:'cs-work', h:9},
+  {v:'10-19 гаряча', label:'10-19 🔥Дніпро', cls:'cs-work-hotdnp', h:9}, // допомога гарячці Дніпра (оплата як 10-19)
   {v:'8:30-16:30',label:'8:30-16:30',cls:'cs-work', h:8},
   {v:'9-21',      label:'9-21',      cls:'cs-work', h:12},
   {v:'10-21',     label:'10-21',     cls:'cs-work-1021', h:11},
@@ -931,7 +933,7 @@ function getVisEmps(){
 }
 
 function showDayShiftCount(date,label){
-  const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','8:30-16:30','удаленка','запізн','відробіт'];
+  const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','10-19 гаряча','8:30-16:30','удаленка','запізн','відробіт'];
   const isWork=(s)=> WORKS.includes(s) || /^\d{1,2}(:\d{2})?-\d{1,2}(:\d{2})?$/.test(s||'');
   const emps=getVisEmps();
   const working=emps.filter(e=>isWork(getStatus(e.id,date)));
@@ -2567,7 +2569,7 @@ function openMgrCard(empId){
       })() : isWhHyb ? (()=>{
         const base=whHybBaseRate(emp.id);
         const dayPrice=base/22;
-        const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','8:30-16:30','удаленка','запізн','відробіт'];
+        const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','10-19 гаряча','8:30-16:30','удаленка','запізн','відробіт'];
         let worked=0,fasMonth=0,fasDays=0;
         const packHyb=isWhPackHyb(emp.id);
         getDays(Y,M).forEach(d=>{
@@ -3484,7 +3486,7 @@ function calcFrate(empId){
   const targetDays = normType==='month_workdays' ? monthWeekdaysCount() : 22;
   const dayPrice=base/(normType==='month_workdays' ? (targetDays||22) : 22);
   const days=getDays(Y,M);
-  const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','8:30-16:30','удаленка','запізн','відробіт'];
+  const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','10-19 гаряча','8:30-16:30','удаленка','запізн','відробіт'];
   let worked=0;
   days.forEach(d=>{ if(WORKS.includes(getStatus(empId,d.date))) worked++; });
   const isFlatOklad = FLAT_OKLAD_NO_PRORATION_IDS.includes(empId);
@@ -3588,7 +3590,7 @@ function calcMentor(empId){
   const targetDays = normType==='month_workdays' ? monthWeekdaysCount() : 22;
   const dayPrice=base/(normType==='month_workdays' ? (targetDays||22) : 22);
   const days=getDays(Y,M);
-  const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','8:30-16:30','удаленка','запізн','відробіт'];
+  const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','10-19 гаряча','8:30-16:30','удаленка','запізн','відробіт'];
   let worked=0;
   days.forEach(d=>{ if(WORKS.includes(getStatus(empId,d.date))) worked++; });
   const diff=worked-targetDays;
@@ -3702,7 +3704,7 @@ function calcRecruiter(empId){
   const targetDays = normType==='month_workdays' ? monthWeekdaysCount() : 22;
   const dayPrice=base/(normType==='month_workdays' ? (targetDays||22) : 22);
   const days=getDays(Y,M);
-  const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','8:30-16:30','удаленка','запізн','відробіт'];
+  const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','10-19 гаряча','8:30-16:30','удаленка','запізн','відробіт'];
   let worked=0;
   days.forEach(d=>{ if(WORKS.includes(getStatus(empId,d.date))) worked++; });
   const diff=worked-targetDays;
