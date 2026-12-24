@@ -2320,7 +2320,8 @@ function openMgrCard(empId){
   document.getElementById('mgr-card-content').innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:flex-start">
       <div>
-        <h3>${emp.name}</h3>
+        <h3><span id="name-view-${emp.id}">${emp.name}</span>
+          <button onclick="editName(${emp.id})" style="background:none;color:#F43313;font-size:.7rem;cursor:pointer;padding:0 4px" title="Змінити ім'я">✏️</button></h3>
         <div class="mgr-sub">${emp.dept_name}${levelPart} · <span id="role-view-${emp.id}">${ROLE_LABEL[emp.role]||'Співробітник'}</span>
           <button onclick="editRole(${emp.id})" style="background:none;color:#F43313;font-size:.7rem;cursor:pointer;padding:0 4px" title="Змінити роль">✏️</button>
           <span id="pos-view-${emp.id}">${emp.position?' · '+emp.position:''}</span>
@@ -5981,6 +5982,22 @@ async function dragEnd(){
     setSave('Порядок збережено ✓',true);
   }catch(e){ setSave('Помилка ✗',false); alert('Помилка: '+e.message); }
   setTimeout(()=>{dragMoved=false;},50);
+}
+async function editName(empId){
+  const emp=employees.find(e=>e.id===empId);
+  if(!emp) return;
+  const val=prompt("Ім'я співробітника (ПІБ як у графіку):", emp.name||'');
+  if(val===null) return;
+  const nn=val.trim().replace(/\s+/g,' ');
+  if(!nn||nn===emp.name) return;
+  try{
+    await api('/api/employees/'+empId,{method:'PATCH',body:JSON.stringify({name:nn})});
+    emp.name=nn;
+    const el=document.getElementById('name-view-'+empId);
+    if(el) el.textContent=nn;
+    renderTable();
+    setSave("Ім'я збережено ✓",true);
+  }catch(e){ alert('Помилка: '+e.message); }
 }
   async function editPosition(empId){
   const emp=employees.find(e=>e.id===empId);
