@@ -1168,7 +1168,12 @@ function renderTable(){
           else if(es==='hourly'||es==='hourly_fixed') missing=!(hrMap[k] && parseFloat(hrMap[k].hours)>0);
           if(missing) cellCls+=' nodata';
         }
-        if(isNightSt && d.date<todayDate && !nightMap[`${emp.id}_${d.date}`]) cellCls+=' nodata';
+        // нічні дані потрібні лише тим, чия оплата йде від них (відрядники/погодинні);
+        // ставочники (оклад, напр. Довбня Наталья) отримують ніч за статусом у графіку — дані не потрібні
+        if(isNightSt && d.date<todayDate && !nightMap[`${emp.id}_${d.date}`]){
+          const esN=effectiveSchemeType(emp.id,d.date);
+          if(['piece_warehouse','hourly','hourly_fixed'].includes(esN)) cellCls+=' nodata';
+        }
         let chipCls=isDirector&&sc(v)==='cs-work'?'cs-director':sc(v);
         if((emp.dept_code==='rzpk'||emp.dept_code==='vin_op') && !isDirector && sc(v)==='cs-work'){
           const hh=timeRangeHours(v);
