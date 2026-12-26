@@ -1158,7 +1158,9 @@ function renderTable(){
         const isDirector=isDirectManagerName(emp.name);
         let cellCls=isToday3?'today-cell':(d.isW?'wk':(isDirector?'director-cell':''));
         // працював, день уже минув, а дані по ЗП (фасовка/упаковка/години) не внесені — підсвічуємо
-        if(emp.dept_code==='warehouse' && h2>0 && d.date<todayDate){
+        const isNightSt=(v==='ніч'||v==='ніч-12');
+        // ніч має власні дані (nightMap) — денні дані (фасовка/упаковка/години) для неї не потрібні
+        if(emp.dept_code==='warehouse' && h2>0 && !isNightSt && d.date<todayDate){
           const es=effectiveSchemeType(emp.id,d.date);
           const k=`${emp.id}_${d.date}`;
           let missing=false;
@@ -1166,7 +1168,7 @@ function renderTable(){
           else if(es==='hourly'||es==='hourly_fixed') missing=!(hrMap[k] && parseFloat(hrMap[k].hours)>0);
           if(missing) cellCls+=' nodata';
         }
-        if(v==='ніч' && d.date<todayDate && !nightMap[`${emp.id}_${d.date}`]) cellCls+=' nodata';
+        if(isNightSt && d.date<todayDate && !nightMap[`${emp.id}_${d.date}`]) cellCls+=' nodata';
         let chipCls=isDirector&&sc(v)==='cs-work'?'cs-director':sc(v);
         if((emp.dept_code==='rzpk'||emp.dept_code==='vin_op') && !isDirector && sc(v)==='cs-work'){
           const hh=timeRangeHours(v);
