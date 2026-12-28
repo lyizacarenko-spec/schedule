@@ -3488,8 +3488,10 @@ async function deleteAdjustment(empId,adjId){
 }
 
 // кількість будніх днів у поточному місяці
+// Оплачувані вихідні на будній день (не входять у норму; той самий список, що на бекенді)
+const PAID_HOLIDAYS=['2026-12-31'];
 function monthWeekdaysCount(){
-  return getDays(Y,M).filter(d=>!d.isW).length;
+  return getDays(Y,M).filter(d=>!d.isW && !PAID_HOLIDAYS.includes(d.date)).length;
 }
 
 // Персональний виняток (той самий, що на бекенді): Усачов Сергій (234,
