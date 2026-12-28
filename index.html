@@ -519,6 +519,11 @@ const sc = v => (SM[v]||{cls:'cs-custom'}).cls;
 const sl = v => v && !SM[v] ? v : ((SM[v]||SM['']).label || '—');
 const sh = v => (SM[v]||{h:8}).h;
 // тривалість зміни з рядка "10-19" / "9:30-17:30" (години), інакше null
+// робоча зміна — та сама логіка, що на бекенді (isWorkStatus): список + будь-який часовий інтервал
+function isWorkStatusFe(s){
+  const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','10-19 гаряча','8:30-16:30','9-21','удаленка','запізн','відробіт'];
+  return WORKS.includes(s) || /^\d{1,2}(:\d{2})?-\d{1,2}(:\d{2})?(\s.*)?$/.test(s||'');
+}
 function timeRangeHours(v){
   const m=/^(\d{1,2})(?::(\d{2}))?-(\d{1,2})(?::(\d{2}))?$/.exec(v||'');
   if(!m) return null;
@@ -934,7 +939,7 @@ function getVisEmps(){
 
 function showDayShiftCount(date,label){
   const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','10-19 гаряча','8:30-16:30','удаленка','запізн','відробіт'];
-  const isWork=(s)=> WORKS.includes(s) || /^\d{1,2}(:\d{2})?-\d{1,2}(:\d{2})?$/.test(s||'');
+  const isWork=(s)=> isWorkStatusFe(s);
   const emps=getVisEmps();
   const working=emps.filter(e=>isWork(getStatus(e.id,date)));
   const names=working.map(e=>e.name).join(', ');
@@ -2593,7 +2598,7 @@ function openMgrCard(empId){
         let worked=0,fasMonth=0,fasDays=0;
         const packHyb=isWhPackHyb(emp.id);
         getDays(Y,M).forEach(d=>{
-          if(WORKS.includes(getStatus(emp.id,d.date))) worked++;
+          if(isWorkStatusFe(getStatus(emp.id,d.date))) worked++;
           const r=whMap[`${emp.id}_${d.date}`]; if(r){ const a=packHyb?packDayAmount(r):fasovkaDayAmount(r); if(a>0){fasMonth+=a;fasDays++;} }
         });
         const diff=packHyb?0:worked-22;
@@ -3497,7 +3502,7 @@ function monthWeekdaysCount(){
 // Персональний виняток (той самий, що на бекенді): Усачов Сергій (234,
 // Склад) і Усачов Артем (236, Керівник), філія Вінниця — повний оклад
 // щомісяця, без прив'язки до відпрацьованих днів.
-const FLAT_OKLAD_NO_PRORATION_IDS = [234, 236];
+const FLAT_OKLAD_NO_PRORATION_IDS = [236];   // 234 (Усачов Сергій) — звичайна норма 22 дні, як на бекенді
 
 // Розрахунок ставочника на клієнті (та сама логіка, що на бекенді)
 function calcFrate(empId){
@@ -3505,12 +3510,12 @@ function calcFrate(empId){
   const normType=document.getElementById('frate-normtype-'+empId)?.value||'month_workdays';
   const res=document.getElementById('frate-result-'+empId);
   if(!base){ if(res) res.innerHTML=''; return; }
-  const targetDays = normType==='month_workdays' ? monthWeekdaysCount() : 22;
-  const dayPrice=base/(normType==='month_workdays' ? (targetDays||22) : 22);
+  const targetDays = (normType==='month_workdays' && empId!==234) ? monthWeekdaysCount() : 22;
+  const dayPrice=base/(targetDays||22);
   const days=getDays(Y,M);
   const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','10-19 гаряча','8:30-16:30','удаленка','запізн','відробіт'];
   let worked=0;
-  days.forEach(d=>{ if(WORKS.includes(getStatus(empId,d.date))) worked++; });
+  days.forEach(d=>{ if(isWorkStatusFe(getStatus(empId,d.date))) worked++; });
   const isFlatOklad = FLAT_OKLAD_NO_PRORATION_IDS.includes(empId);
   const diff=isFlatOklad?0:(worked-targetDays);
   const dayAdjust=diff*dayPrice;
@@ -3614,7 +3619,7 @@ function calcMentor(empId){
   const days=getDays(Y,M);
   const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','10-19 гаряча','8:30-16:30','удаленка','запізн','відробіт'];
   let worked=0;
-  days.forEach(d=>{ if(WORKS.includes(getStatus(empId,d.date))) worked++; });
+  days.forEach(d=>{ if(isWorkStatusFe(getStatus(empId,d.date))) worked++; });
   const diff=worked-targetDays;
   const dayAdjust=diff*dayPrice;
   const avgScore=parseFloat(document.getElementById('mentor-score-'+empId)?.value)||0;
@@ -3728,7 +3733,7 @@ function calcRecruiter(empId){
   const days=getDays(Y,M);
   const WORKS=['10-18','11-18','10-17','9:30-17:30','9-17','9-18','9-19','9-19:30','10-19','10-19 гаряча','8:30-16:30','удаленка','запізн','відробіт'];
   let worked=0;
-  days.forEach(d=>{ if(WORKS.includes(getStatus(empId,d.date))) worked++; });
+  days.forEach(d=>{ if(isWorkStatusFe(getStatus(empId,d.date))) worked++; });
   const diff=worked-targetDays;
   const dayAdjust=diff*dayPrice;
   const trainCand=parseInt(document.getElementById('recr-train-'+empId)?.value)||0;
